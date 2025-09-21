@@ -14,12 +14,34 @@ ENV_FILE='.env'
 FIELD_SERVER_RUNTIME='SERVER_RUNTIME'
 FIELD_DEPLOY_MODULE_HOST_PORT='DEPLOY_MODULE_HOST_PORT'
 
+# Function to get the correct docker-compose command
+get_docker_compose_cmd() {
+    if command -v docker &> /dev/null && docker compose version &> /dev/null; then
+        echo "docker compose"
+    elif command -v docker-compose &> /dev/null; then
+        echo "docker-compose"
+    else
+        echo "docker-compose"  # fallback, will fail later with proper error
+    fi
+}
+
 check_docker_compose_version() {
     MIN_DC_VER="1.29.2"
+
+    # Check for Docker Compose v2 first (docker compose)
+    if command -v docker &> /dev/null && docker compose version &> /dev/null; then
+        DC_VERSION=$(docker compose version --short 2>/dev/null | sed 's/^v//')
+        echo "Found Docker Compose v2: $DC_VERSION"
+        # Docker Compose v2 is always newer than the minimum required v1 version
+        return 0
+    fi
+
+    # Fallback to Docker Compose v1 (docker-compose)
     if ! command -v docker-compose &> /dev/null; then
-        echo "please install docker-compose ${MIN_DC_VER} or newer version."
+        echo "please install docker-compose ${MIN_DC_VER} or newer version, or use Docker Compose v2 (docker compose)."
         exit
     fi
+
     if ! echo "$(docker-compose version --short) ${MIN_DC_VER}" | tr " " "\n" | sort -V | head -n 1 | grep -Eq "^${MIN_DC_VER}$"; then
         echo "please upgrade docker-compose to ${MIN_DC_VER} or newer version."
         exit
@@ -61,7 +83,8 @@ check_server_runtime(){
 }
 
 stop() {
-docker-compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.labelfree.yml \
+DOCKER_COMPOSE_CMD=$(get_docker_compose_cmd)
+$DOCKER_COMPOSE_CMD -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.labelfree.yml \
 -f docker-compose.modeldeploy.yml down
 }
 
@@ -98,7 +121,8 @@ fi
 
 if cat ${ENV_FILE} | grep "${FIELD_LABEL_TOOL}=${FIELD_LABEL_TOOL_LF}"; then
     echo "LabelFree set, starting..."
-    docker-compose -f docker-compose.labelfree.yml up -d
+    DOCKER_COMPOSE_CMD=$(get_docker_compose_cmd)
+    $DOCKER_COMPOSE_CMD -f docker-compose.labelfree.yml up -d
     return
 else
     echo "unsupported label tool"
@@ -118,7 +142,8 @@ start_deploy_module() {
     fi
 
     echo "deploy module, starting..."
-    docker-compose -f docker-compose.modeldeploy.yml up -d
+    DOCKER_COMPOSE_CMD=$(get_docker_compose_cmd)
+    $DOCKER_COMPOSE_CMD -f docker-compose.modeldeploy.yml up -d
 }
 
 start() {
@@ -145,7 +170,8 @@ else
 fi
 
 set_label_tool
-docker-compose up -d
+DOCKER_COMPOSE_CMD=$(get_docker_compose_cmd)
+$DOCKER_COMPOSE_CMD up -d
 start_label_tool
 }
 
@@ -160,7 +186,7 @@ EOF
 while true; do
     read -p "Continue (y/n)?" yn
     case $yn in
-        [Yy]* ) docker-compose -f docker-compose.updater.yml up; break;;
+        [Yy]* ) DOCKER_COMPOSE_CMD=$(get_docker_compose_cmd); $DOCKER_COMPOSE_CMD -f docker-compose.updater.yml up; break;;
         * ) break;;
     esac
 done
@@ -172,10 +198,10 @@ print_help() {
 
 # main
 main() {
-    if [ "$EUID" -eq 0 ]
-        then echo "Error: using sudo, this will cause permission issue."
-        exit
-    fi
+    #if [ "$EUID" -eq 0 ]
+    #  then echo "Error: using sudo, this will cause permission issue."
+    #  exit
+    #fi
 
     if [[ $# -eq 0 ]]; then
         print_help

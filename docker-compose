@@ -1,0 +1,20 @@
+#!/bin/bash
+# Wrapper script to make docker-compose v1 commands work with docker compose v2
+
+# Handle version commands specifically to match old format
+if [[ "$1" == "version" ]] || [[ "$1" == "--version" ]]; then
+    if [[ "$2" == "--short" ]]; then
+        # Extract just the version number for --short
+        docker compose version --short 2>/dev/null | sed 's/^v//'
+    else
+        # For regular version command, show in old format
+        VERSION=$(docker compose version --short 2>/dev/null | sed 's/^v//')
+        echo "docker-compose version $VERSION, build unknown"
+        echo "docker-py version: unknown"
+        echo "CPython version: unknown"
+        echo "OpenSSL version: unknown"
+    fi
+else
+    # For all other commands, pass through to docker compose
+    exec docker compose "$@"
+fi

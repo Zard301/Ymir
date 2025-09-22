@@ -139,6 +139,7 @@ services:
       - MYSQL_PASSWORD=${MYSQL_INITIAL_PASSWORD}
     volumes:
       - ${YMIR_PATH}/mysql:/var/lib/mysql
+    command: --innodb-use-native-aio=0 --innodb-flush-method=fsync
     restart: on-failure:10
     healthcheck:
         test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]

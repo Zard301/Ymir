@@ -2,6 +2,7 @@ version: "3.3"
 services:
   gateway:
     image: industryessentials/ymir-gateway:release-2.5.0
+    platform: linux/amd64
     env_file:
       - .env
     ports:
@@ -13,6 +14,7 @@ services:
 
   yapi:
     image: industryessentials/ymir-backend:release-2.5.0
+    platform: linux/amd64
     command: bash -c 'cd /yapi && supervisord -nc supervisor/supervisord.conf'
     env_file:
       - .env
@@ -32,6 +34,7 @@ services:
 
   backend:
     image: industryessentials/ymir-backend:release-2.5.0
+    platform: linux/amd64
     env_file:
       - .env
     runtime: ${SERVER_RUNTIME}
@@ -67,10 +70,11 @@ services:
       - "${YMIR_PATH}/ymir-assets:${YMIR_PATH}/ymir-assets"
       # special volumes for start container in container
       - /var/run/docker.sock:/var/run/docker.sock
-      - /usr/bin/docker:/usr/bin/docker
-      - /usr/bin/nvidia-docker:/usr/bin/nvidia-docker
-      - /usr/bin/nvidia-smi:/usr/bin/nvidia-smi
-      - /lib64/libltdl.so.7:/lib64/libltdl.so.7
+      # Note: Removed problematic volume mounts for macOS compatibility
+      # - /usr/bin/docker:/usr/bin/docker
+      # - /usr/bin/nvidia-docker:/usr/bin/nvidia-docker
+      # - /usr/bin/nvidia-smi:/usr/bin/nvidia-smi
+      # - /lib64/libltdl.so.7:/lib64/libltdl.so.7
       # app
       - ${YMIR_PATH}/ymir-storage:/ymir-storage
       - ${YMIR_PATH}/ymir-sharing:/ymir-sharing
@@ -94,6 +98,7 @@ services:
 
   redis:
     image: industryessentials/ymir-backend-redis
+    platform: linux/amd64
     command: redis-server /config/redis/redis.conf --loadmodule /usr/lib/redis/modules/redisgraph.so
     volumes:
       - ${YMIR_PATH}/redis:/var/log/redis
@@ -110,6 +115,7 @@ services:
 
   web:
     image: industryessentials/ymir-web:release-2.5.0
+    platform: linux/amd64
     volumes:
       - "${YMIR_PATH}/ymir-models:/data/ymir/ymir-models"
       - "${YMIR_PATH}/ymir-assets:/data/ymir/ymir-assets"
@@ -152,6 +158,7 @@ services:
 
   tensorboard:
     image: tensorflow/tensorflow:2.9.1
+    platform: linux/amd64
     env_file:
       - .env
     volumes:
@@ -169,6 +176,7 @@ services:
 
   mongodb:
     image: mongo:4.4
+    platform: linux/amd64
     environment:
       - MONGO_INITDB_ROOT_USERNAME=${MYSQL_INITIAL_USER}
       - MONGO_INITDB_ROOT_PASSWORD=${MYSQL_INITIAL_PASSWORD}

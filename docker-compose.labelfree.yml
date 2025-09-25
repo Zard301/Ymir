@@ -2,6 +2,7 @@ version: "3.3"
 services:
   label-nginx:
     image: labelfree/open_frontend:4.4.0
+    platform: linux/amd64
     env_file:
       - .env
     ports:
@@ -12,6 +13,7 @@ services:
 
   label_api:
     image: labelfree/open:4.4.0
+    platform: linux/amd64
     command: gunicorn --conf /code/config/gunicorn.py  --log-config /code/config/logging.conf --chdir /code/labelfree app:app
     env_file:
       - .env
@@ -34,6 +36,7 @@ services:
 
   label_seg:
     image: labelfree/open_seg:3.3.2
+    platform: linux/amd64
     command: gunicorn --conf /code/config/gunicorn.py  --log-config /code/config/logging.conf --chdir /code/segmentation app:app
     volumes:
       - ${YMIR_PATH}/labelfree/seg_log:/var/log/gunicorn
@@ -49,6 +52,7 @@ services:
 
   label_celery_worker:
     image: labelfree/open:4.4.0
+    platform: linux/amd64
     command: celery -A labelfree.app.celery worker -l info -c 4 -B
     env_file:
       - .env
@@ -68,6 +72,7 @@ services:
 
   label_mysql:
     image: mysql:8.0
+    platform: linux/amd64
     env_file:
       - .env
     environment:
@@ -89,6 +94,7 @@ services:
 
   label_redis:
     image: redis:5.0.4
+    platform: linux/amd64
     command: redis-server --appendonly yes --requirepass ${MYSQL_ROOT_PASSWORD}
     volumes:
       - ${YMIR_PATH}/labelfree/redis-data:/data
@@ -98,6 +104,7 @@ services:
 
   label-minio:
     image: quay.io/minio/minio
+    platform: linux/amd64
     env_file:
       - .env
     environment:
@@ -108,7 +115,6 @@ services:
       - ${YMIR_PATH}/labelfree/minio_data:/data
     networks:
       - ymirnetwork
-
     restart: always
 
 networks:

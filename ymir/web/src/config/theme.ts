@@ -1,5 +1,5 @@
 const theme = {
-  '@primary-color': 'rgb(54, 203, 203)',
+  '@primary-color': 'rgba(38, 97, 163, 1)',
   '@btn-primary-bg': 'rgb(44, 189, 233)',
   '@body-background': '#F0F2F5',
   '@link-color': 'rgba(59, 160, 255, 1)',

@@ -21,7 +21,10 @@ const request = axios.create({
 request.interceptors.request.use(
   (config) => {
     const headers = config.headers || {}
-    headers['Content-Type'] = headers['Content-Type'] || 'application/json'
+    // Don't override Content-Type if it's already set (e.g., for FormData)
+    if (!headers['Content-Type'] && !(config.data instanceof FormData)) {
+      headers['Content-Type'] = 'application/json'
+    }
     headers['Authorization'] = `Bearer ${storage.get('access_token')}`
     config.headers = headers
     return config

@@ -1,10 +1,11 @@
 import request from '@/utils/request'
-import { createFd } from '@/utils/object'
 import CryptoJS from 'crypto-js'
-import { LoginParams, QueryUsersParams, ResetPwdParams, SignupParams, UpdatePermissionParams, UpdateRoleParams, UpdateUserParams } from './typings/user.d'
+import { QueryUsersParams, ResetPwdParams, SignupParams, UpdatePermissionParams, UpdateRoleParams, UpdateUserParams } from './typings/user.d'
 
 function sha1(value: string) {
-  return CryptoJS.SHA1(value).toString()
+  const hash = CryptoJS.SHA1(value).toString()
+  console.log('SHA1 function called with:', value, 'result:', hash)
+  return hash
 }
 
 export function signup({ email, username, password, phone, organization, scene }: SignupParams) {
@@ -19,16 +20,26 @@ export function signup({ email, username, password, phone, organization, scene }
   })
 }
 
-export async function login(params: LoginParams) {
-  params.password = sha1(params.password)
-  const fd = createFd(params)
+export async function login(params: any) {
+  const plainPassword = params.password
+  const hashedPassword = sha1(plainPassword)
+  console.log('Login - Plain password:', plainPassword)
+  console.log('Login - SHA1 password:', hashedPassword)
+
+  // Use URLSearchParams instead of FormData to ensure proper encoding
+  const urlParams = new URLSearchParams()
+  urlParams.append('username', params.username || params.email)
+  urlParams.append('password', hashedPassword)
+
+  console.log('Login - URLSearchParams:', urlParams.toString())
+
   return request({
     method: 'post',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
     },
-    url: '/auth/token',
-    data: fd,
+    url: '/api/v1/auth/token',
+    data: urlParams.toString(),
   })
 }
 
